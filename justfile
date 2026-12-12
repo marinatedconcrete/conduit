@@ -42,3 +42,7 @@ check-manifest:
     set -euo pipefail
     digest=$(printf 'sha256:%064d' 0)
     ./scripts/manifest.sh v1.2.3 "$digest" | kubeconform -strict -summary -exit-on-error
+    kubeconform -strict -summary -exit-on-error deploy/peer.yaml
+
+e2e tag="":
+    ./scripts/e2e.sh "{{ tag }}"

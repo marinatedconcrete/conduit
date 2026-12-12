@@ -122,6 +122,19 @@ The Linux amd64 image needs no capabilities, TUN device, service account, writab
 Restrict ingress to approved TCP clients. Restrict egress to the peer UDP endpoint.
 Keep site addresses, credentials and deployment policies in the consumer project.
 
+### Kubernetes end-to-end test
+
+Run `just e2e` on a Linux amd64 host with Docker Buildx, Kind, kubectl, curl and jq.
+Use a Buildx builder with the docker-container driver for OCI export.
+Run `just e2e v0.1.1` to test the published manifest and image.
+The CI workflow also accepts a release tag when you start it manually.
+
+The test creates a disposable Kind cluster with a separate kubeconfig.
+It applies the manifest in a namespace that enforces Restricted Pod Security.
+A test pod runs the WireGuard peer, HTTPS server and client with temporary keys.
+The client checks the certificate, tunnel source, outage recovery and active transfer during shutdown.
+The script deletes the cluster on exit.
+
 ## Releases
 
 Enable the organization release app before setting the repository variable `RELEASE_ENABLED` to `true`.
