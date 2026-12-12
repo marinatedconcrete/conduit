@@ -1,0 +1,87 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: conduit
+  labels:
+    app.kubernetes.io/name: conduit
+    app.kubernetes.io/version: RELEASE_VERSION
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: conduit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: conduit
+        app.kubernetes.io/version: RELEASE_VERSION
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/os: linux
+        kubernetes.io/arch: amd64
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: conduit
+          image: ghcr.io/marinatedconcrete/conduit@IMAGE_DIGEST
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: tcp
+              containerPort: 8443
+          envFrom:
+            - configMapRef:
+                name: conduit
+          args:
+            - -local
+            - "$(LOCAL_IP)"
+            - -endpoint
+            - "$(PEER_ENDPOINT)"
+            - -peer-key
+            - "$(PEER_PUBLIC_KEY)"
+            - -private-key-file
+            - /run/secrets/conduit/key
+            - -target
+            - "$(TARGET)"
+            - -mtu
+            - "$(MTU)"
+          volumeMounts:
+            - name: private-key
+              mountPath: /run/secrets/conduit
+              readOnly: true
+      volumes:
+        - name: private-key
+          secret:
+            secretName: conduit
+            defaultMode: 0440
+            items:
+              - key: key
+                path: key
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: conduit
+  labels:
+    app.kubernetes.io/name: conduit
+    app.kubernetes.io/version: RELEASE_VERSION
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: conduit
+  ports:
+    - name: tcp
+      protocol: TCP
+      port: 443
+      targetPort: tcp
