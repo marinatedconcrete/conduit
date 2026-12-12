@@ -3,7 +3,8 @@
 Use the devcontainer CLI. Run `just format` before each commit.
 Run `just check` for the same lint and race tests as CI.
 Run `just build-image` and `just smoke` on a host with Docker and just.
-Keep all tests independent of external peers, production keys and cluster access.
+Keep tests independent of production keys, external peers and existing clusters.
+Run `just e2e` on a Docker host for the separate Kind job. See the README for prerequisites.
 
 Use Conventional Commits for commits and PR titles.
 Use ASD-STE100 Issue 9 for documentation and comments. Use short active sentences and American English.

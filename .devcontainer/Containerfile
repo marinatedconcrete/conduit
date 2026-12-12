@@ -4,6 +4,7 @@ RUN /build.sh
 
 FROM docker.io/library/golang:1.27.5@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8 AS go-toolchain
 RUN go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && \
+    go install github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0 && \
     go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 FROM docker.io/golangci/golangci-lint:v2.16.0@sha256:5063904345933b713b1751b767101777682159a5d103d0bcf20c60526514b00c AS lint

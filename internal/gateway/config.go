@@ -18,7 +18,7 @@ func unicast(a netip.Addr) bool {
 
 func parse(args []string) (config, error) {
 	var c config
-	f := flag.NewFlagSet("wg-tcp-gateway", flag.ContinueOnError)
+	f := flag.NewFlagSet("conduit", flag.ContinueOnError)
 	f.SetOutput(io.Discard)
 	listen := f.String("listen", "0.0.0.0:8443", "")
 	local := f.String("local", "", "")
