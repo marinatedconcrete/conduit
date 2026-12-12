@@ -1,0 +1,37 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>marinatedconcrete/config//renovate/devcontainer#renovate-config-2.11.1",
+    "github>marinatedconcrete/config//renovate/marinatedconcrete#renovate-config-2.11.1",
+    "github>marinatedconcrete/config//renovate/recommended#renovate-config-2.11.1"
+  ],
+  "postUpdateOptions": ["gomodTidy"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.devcontainer\\/build_files\\/build\\.sh$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+[A-Z_]+_VERSION=(?<currentValue>\\S+)"
+      ]
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.devcontainer\\/Containerfile$/"],
+      "matchStrings": [
+        "go install (?<depName>[^@ ]+)/cmd/[^@ ]+@(?<currentValue>v[0-9.]+)"
+      ],
+      "datasourceTemplate": "go"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "enabled": true
+    },
+    {
+      "matchPackageNames": ["*"],
+      "automerge": false
+    }
+  ]
+}
