@@ -7,7 +7,7 @@ RUN go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && \
     go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 FROM docker.io/golangci/golangci-lint:v2.16.0@sha256:5063904345933b713b1751b767101777682159a5d103d0bcf20c60526514b00c AS lint
-FROM docker.io/koalaman/shellcheck:stable@sha256:bb596a0d169b85ddd81d8b6d3a2ff6d5baf5fca10b97f575ebc647c3dff62b3d AS shellcheck
+FROM docker.io/koalaman/shellcheck:stable@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f AS shellcheck
 FROM ghcr.io/immanuwell/droast:1.8.0@sha256:3034f4ead77e2d649daf2214efeba8ecbfc79cd5af9536bbf39c5859edc53df0 AS droast
 FROM ghcr.io/hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d AS hadolint
 FROM ghcr.io/marinatedconcrete/devcontainer-base:2026.12.2@sha256:a8e90a69c4d9f552ef1e93a90566cddfccc896ac93acb1989c96cde66e7bd0a8
