@@ -9,6 +9,7 @@ export KIND_EXPERIMENTAL_PROVIDER=docker
 cleanup() {
     if [[ -s $KUBECONFIG && $? != 0 ]]; then
         kubectl -n test get pods -o wide || true
+        kubectl -n test get events --field-selector type=Warning || true
         kubectl -n test logs peer || true
         kubectl -n test logs deployment/conduit --pod-running-timeout=2s || true
     fi
@@ -32,7 +33,11 @@ else
     image=ghcr.io/marinatedconcrete/conduit:kind
     docker buildx build -f Containerfile --provenance=false --output "type=oci,dest=$work/image.tar" -t "$image" .
     kind load image-archive --name "$cluster" "$work/image.tar"
-    digest=$(docker exec "$cluster-control-plane" crictl inspecti "$image" | jq -er '.status.repoDigests[0] | split("@")[1]')
+    node="$cluster-control-plane"
+    digest=$(tar -xOf "$work/image.tar" index.json | jq -er '.manifests[0].digest')
+    ref="${image%:*}@$digest"
+    docker exec "$node" ctr -n k8s.io images tag --force "$image" "$ref"
+    docker exec "$node" crictl inspecti "$ref" | jq -e '.status.repoDigests'
     ./scripts/manifest.sh v0.0.0 "$digest" > "$work/conduit.yaml"
 fi
 
