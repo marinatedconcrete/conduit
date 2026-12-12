@@ -4,7 +4,7 @@ COPY go.mod go.sum LICENSE ./
 RUN go mod download
 COPY cmd/ cmd/
 COPY internal/ internal/
-RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o /gateway ./cmd/wg-tcp-gateway
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -mod=readonly -trimpath -buildvcs=false -ldflags="-s -w" -o /conduit ./cmd/conduit
 
 RUN go list -deps -f '{{if .Module}}{{.Module.Dir}}{{end}}' ./cmd/... > /modules && \
     sort -u /modules > /paths && \
@@ -14,6 +14,6 @@ RUN go list -deps -f '{{if .Module}}{{.Module.Dir}}{{end}}' ./cmd/... > /modules
 FROM scratch
 COPY --from=builder /licenses /licenses
 LABEL org.opencontainers.image.source="https://github.com/marinatedconcrete/conduit"
-COPY --from=builder /gateway /wg-tcp-gateway
+COPY --from=builder /conduit /conduit
 USER 65532:65532
-ENTRYPOINT ["/wg-tcp-gateway"]
+ENTRYPOINT ["/conduit"]

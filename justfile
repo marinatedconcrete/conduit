@@ -26,7 +26,7 @@ test:
     go vet ./...
     go test -race -timeout 2m ./...
 
-check: lint test
+check: lint test check-manifest
 
 build-image engine="docker":
     {{ engine }} build --platform linux/amd64 --build-arg SOURCE_DATE_EPOCH=0 -f Containerfile -t localhost/conduit:test .
@@ -36,3 +36,9 @@ smoke engine="docker":
 
 check-network:
     ./scripts/check-network.sh
+
+check-manifest:
+    #!/bin/bash
+    set -euo pipefail
+    digest=$(printf 'sha256:%064d' 0)
+    ./scripts/manifest.sh v1.2.3 "$digest" | kubeconform -strict -summary -exit-on-error

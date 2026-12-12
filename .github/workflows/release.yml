@@ -36,6 +36,9 @@ jobs:
           manifest-file: .release-please-manifest.json
       - run: echo "Release planning complete"
   publish:
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      digest: ${{ steps.image.outputs.digest }}
     needs: release
     if: needs.release.outputs.tag != ''
     runs-on: ubuntu-latest
@@ -105,3 +108,32 @@ jobs:
           password: ${{ github.token }}
       - run: ./scripts/publish.sh "$IMAGE:$TAG"
         if: steps.existing.outputs.verified != 'true'
+      - name: Record the registry digest
+        id: image
+        run: |
+          ref=$(docker image inspect "$IMAGE:$TAG" | jq -er '.[0].RepoDigests[0]')
+          [[ $ref == "$IMAGE"@sha256:* ]]
+          echo "digest=${ref#*@}" >> "$GITHUB_OUTPUT"
+  manifest:
+    needs: [release, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.publish.outputs.sha }}
+          persist-credentials: false
+      - name: Attach the Kubernetes manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          if [[ -x ./scripts/upload-manifest.sh ]]; then
+            ./scripts/upload-manifest.sh "$TAG" "$DIGEST"
+          else
+            # The first release predates the template. Verify its existing asset.
+            gh release download "$TAG" -p conduit.yaml -O conduit.yaml
+            grep -Fx "          image: ghcr.io/marinatedconcrete/conduit@$DIGEST" conduit.yaml
+          fi

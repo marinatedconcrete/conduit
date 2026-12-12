@@ -25,7 +25,7 @@ done
 "$engine" stop -t 25 "$id" >/dev/null
 test "$("$engine" inspect -f '{{.State.ExitCode}}' "$id")" = 0
 "$engine" logs "$id" 2>&1 | grep stopped
-"$engine" cp "$id:/wg-tcp-gateway" "$dir/binary"
+"$engine" cp "$id:/conduit" "$dir/binary"
 readelf -l "$dir/binary" > "$dir/headers"
 if grep -q INTERP "$dir/headers"; then exit 1; fi
 if command -v go >/dev/null; then go version -m "$dir/binary"; fi

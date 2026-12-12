@@ -12,7 +12,7 @@ One final LF is optional. Conduit rejects world access, group writes, execute bi
 Set PEER_PUBLIC_KEY to the peer public key in the same encoding, without a newline.
 
 ```sh
-wg-tcp-gateway -listen 0.0.0.0:8443 -local 192.0.2.1 \
+conduit -listen 0.0.0.0:8443 -local 192.0.2.1 \
   -endpoint 198.51.100.1:51820 -peer-key "$PEER_PUBLIC_KEY" \
   -private-key-file /run/secrets/key -target 192.0.2.2:443 -mtu 1280
 ```
@@ -29,6 +29,70 @@ Restart the process to change settings. Invalid input, tunnel setup errors and b
 The process logs startup, shutdown and failure categories. It limits stream error messages to one per second.
 A listening socket indicates local readiness. Use an application request to check the remote path.
 Keep remote availability out of liveness checks.
+
+## Run a container
+
+The examples use Linux amd64. Replace the documentation addresses with your assigned values.
+Configure the peer to route the local tunnel address back to Conduit.
+Set `KEY_FILE` to the absolute path of your private key. Set `PEER_PUBLIC_KEY` to the remote public key.
+
+### Docker
+
+Use a key file owned by your non-root account with mode 0400.
+This example uses Docker Engine on Linux with the host UID and GID.
+Only local clients can reach the published port.
+
+```sh
+docker run -d --name conduit --user "$(id -u):$(id -g)" \
+  --read-only --cap-drop ALL --security-opt no-new-privileges \
+  --stop-timeout 30 -p 127.0.0.1:8443:8443 \
+  --mount "type=bind,source=${KEY_FILE:?},target=/run/secrets/key,readonly" \
+  ghcr.io/marinatedconcrete/conduit:v0.1.1 \
+  -local 192.0.2.1 -endpoint 198.51.100.1:51820 \
+  -peer-key "${PEER_PUBLIC_KEY:?}" -private-key-file /run/secrets/key \
+  -target 192.0.2.2:443
+```
+
+### Kubernetes
+
+Each release includes [conduit.yaml](https://github.com/marinatedconcrete/conduit/releases/download/v0.1.1/conduit.yaml).
+It contains a single-replica Deployment and a ClusterIP Service. The image reference includes the release digest.
+The Deployment uses the Recreate strategy so two pods do not share one WireGuard identity during an update.
+
+Use a dedicated namespace. Apply your network policies before you start Conduit.
+Allow TCP 8443 only from approved clients. Allow outbound UDP only to the peer endpoint.
+The manifest leaves these site-specific rules to the operator.
+
+```sh
+kubectl create namespace conduit
+kubectl -n conduit create secret generic conduit --from-file="key=${KEY_FILE:?}"
+kubectl -n conduit create configmap conduit \
+  --from-literal=LOCAL_IP=192.0.2.1 \
+  --from-literal=PEER_ENDPOINT=198.51.100.1:51820 \
+  --from-literal=PEER_PUBLIC_KEY="${PEER_PUBLIC_KEY:?}" \
+  --from-literal=TARGET=192.0.2.2:443 \
+  --from-literal=MTU=1280
+
+version=v0.1.1
+kubectl -n conduit apply -f "https://github.com/marinatedconcrete/conduit/releases/download/$version/conduit.yaml"
+kubectl -n conduit rollout status deployment/conduit
+```
+
+Use `conduit.conduit.svc` on port 443 from other namespaces.
+Map the original TLS hostname to the Service address for clients that verify the server certificate.
+After a Secret or ConfigMap change, run `kubectl -n conduit rollout restart deployment/conduit`.
+To upgrade, change `version` and repeat the apply and rollout commands.
+
+### Verify HTTPS through the tunnel
+
+For Kubernetes, run `kubectl -n conduit port-forward service/conduit 8443:443` in a separate terminal.
+For Docker, use the published port directly.
+Replace `app.example.com` with the original server hostname. This command preserves the hostname for TLS and HTTP.
+
+```sh
+curl --fail --show-error --max-time 20 \
+  --connect-to app.example.com:443:127.0.0.1:8443 https://app.example.com/
+```
 
 ## Connection limits
 
