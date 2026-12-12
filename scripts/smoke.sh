@@ -18,7 +18,7 @@ id=$("$engine" run -d --read-only --cap-drop=ALL --security-opt=no-new-privilege
     "$image" -local 192.0.2.1 -endpoint 198.51.100.1:51820 -target 192.0.2.2:443 \
     -peer-key "$(head -c 32 /dev/urandom | base64)" -private-key-file /key)
 for _ in {1..30}; do
-    if "$engine" logs "$id" 2>&1 | grep -q listening; then break; fi
+    if "$engine" logs "$id" 2>&1 | grep listening >/dev/null; then break; fi
     sleep 0.2
 done
 "$engine" logs "$id" 2>&1 | grep listening
