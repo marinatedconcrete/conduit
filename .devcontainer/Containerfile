@@ -4,6 +4,7 @@ RUN /build.sh
 
 FROM docker.io/library/golang:1.27.5@sha256:6fe2543c0b54c17b8b2f76b53fa15c6b4136bcf5bbb2f3f142546d688ca39ae8 AS go-toolchain
 RUN go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && \
+    go install github.com/yannh/kubeconform/cmd/kubeconform@v0.8.0 && \
     go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 FROM docker.io/golangci/golangci-lint:v2.16.0@sha256:5063904345933b713b1751b767101777682159a5d103d0bcf20c60526514b00c AS lint
@@ -11,7 +12,7 @@ FROM docker.io/koalaman/shellcheck:stable@sha256:c9a9cafadb136460fb5a362f6d11142
 FROM ghcr.io/immanuwell/droast:1.8.0@sha256:3034f4ead77e2d649daf2214efeba8ecbfc79cd5af9536bbf39c5859edc53df0 AS droast
 FROM ghcr.io/hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d AS hadolint
 FROM ghcr.io/marinatedconcrete/devcontainer-base:2026.12.2@sha256:a8e90a69c4d9f552ef1e93a90566cddfccc896ac93acb1989c96cde66e7bd0a8
-COPY --from=node /usr/local/ /usr/local/
+COPY --from=node /usr/local/ /opt/node/
 COPY --from=go-toolchain /usr/local/go /usr/local/go
 COPY --from=go-toolchain /go/bin/ /usr/local/bin/
 COPY --from=lint /usr/bin/golangci-lint /usr/local/bin/golangci-lint
@@ -21,5 +22,5 @@ COPY --from=droast /usr/local/bin/droast /usr/local/bin/droast
 USER root
 COPY .devcontainer/build_files/compiler.sh /tmp/compiler.sh
 RUN /tmp/compiler.sh
-ENV GOTOOLCHAIN=local PATH="/usr/local/go/bin:${PATH}"
+ENV GOTOOLCHAIN=local PATH="/usr/local/go/bin:/opt/node/bin:${PATH}"
 USER vscode

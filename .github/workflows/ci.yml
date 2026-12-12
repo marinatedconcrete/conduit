@@ -4,6 +4,10 @@ on:
   push:
     branches: [main, "renovate/**"]
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Test a published manifest (vX.Y.Z) instead of the candidate
+        type: string
   schedule:
     - cron: "17 15 * * 1"
 
@@ -37,3 +41,19 @@ jobs:
           tags: localhost/conduit:test
           build-args: SOURCE_DATE_EPOCH=0
       - run: ./scripts/smoke.sh
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          install_only: true
+          version: v0.33.0
+      - name: Test the Kubernetes manifest
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: ./scripts/e2e.sh "$RELEASE_TAG"

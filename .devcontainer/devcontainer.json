@@ -1,5 +1,5 @@
 {
-  "name": "wg-tcp-gateway",
+  "name": "conduit",
   "build": { "context": "..", "dockerfile": "Containerfile" },
   "remoteUser": "vscode"
 }
