@@ -64,7 +64,8 @@ Enable the organization release app before setting the repository variable `RELE
 Release Please prepares the changelog and version PR on main pushes.
 Merge the PR to create a release and publish `ghcr.io/marinatedconcrete/conduit:vX.Y.Z`.
 Use the Release workflow on main with an existing release tag to retry publication.
-The job checks the release commit and refuses a different image at the same version.
+The retry checks the published image labels and runs the smoke test by digest.
+If the pull fails, the job rebuilds the release commit. The publisher refuses to replace a different image.
 Limit registry writes to the publisher. Check pull access and pin the published digest before deployment.
 
 ## Dependency checks

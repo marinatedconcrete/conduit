@@ -65,8 +65,26 @@ jobs:
       - run: |
           test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/$TAG^{commit}")"
           git merge-base --is-ancestor HEAD origin/main
+      - name: Check for a published image
+        id: existing
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          ref="$IMAGE:$TAG"
+          if docker pull "$ref"; then
+            docker image inspect "$ref" | jq -e --arg sha "$(git rev-parse HEAD)" --arg tag "$TAG" '
+              .[0].Config.Labels |
+              .["org.opencontainers.image.revision"] == $sha and
+              .["org.opencontainers.image.version"] == $tag and
+              .["org.opencontainers.image.source"] == "https://github.com/marinatedconcrete/conduit"'
+            digest=$(docker image inspect "$ref" | jq -er '.[0].RepoDigests[0]')
+            ./scripts/smoke.sh "$digest"
+            echo "Verified existing image $digest" >> "$GITHUB_STEP_SUMMARY"
+            echo "verified=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.existing.outputs.verified != 'true'
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.existing.outputs.verified != 'true'
         with:
           context: .
           file: Containerfile
@@ -78,9 +96,12 @@ jobs:
             org.opencontainers.image.revision=${{ steps.source.outputs.sha }}
             org.opencontainers.image.version=${{ env.TAG }}
       - run: ./scripts/smoke.sh
+        if: steps.existing.outputs.verified != 'true'
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: steps.existing.outputs.verified != 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ github.token }}
       - run: ./scripts/publish.sh "$IMAGE:$TAG"
+        if: steps.existing.outputs.verified != 'true'
