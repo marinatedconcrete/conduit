@@ -14,7 +14,7 @@ RUN go list -deps -f '{{if .Module}}{{.Module.Dir}}{{end}}' ./cmd/... > /modules
 FROM builder AS test-build
 RUN CGO_ENABLED=0 go test -c -o /peer ./internal/gateway
 
-FROM docker.io/library/busybox:1.38.0@sha256:f97baa533a26513c453a362be331a43eb60214302f449c16571b23cea141dce4 AS peer
+FROM docker.io/library/busybox:1.38.0@sha256:60b3536cdae28c42a469bc8291dbedbf721fee7507b4ddb0f6e1b8a79e88e339 AS peer
 COPY --from=test-build /peer /peer
 USER 65532:65532
 ENTRYPOINT ["/peer", "-test.run=^TestKind$", "-test.v", "-test.timeout=3m"]
