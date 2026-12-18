@@ -10,7 +10,7 @@ RUN go install golang.org/x/vuln/cmd/govulncheck@v1.11.0 && \
 FROM docker.io/golangci/golangci-lint:v2.16.0@sha256:5063904345933b713b1751b767101777682159a5d103d0bcf20c60526514b00c AS lint
 FROM docker.io/koalaman/shellcheck:stable@sha256:c9a9cafadb136460fb5a362f6d111427486be1762adb3493d80a56a53c1cc00f AS shellcheck
 FROM ghcr.io/immanuwell/droast:1.9.0@sha256:0dac937de4d15f0747c4806537492ee1a98a47bba6136c72a68e609c80f81d10 AS droast
-FROM ghcr.io/hadolint/hadolint:v2.16.1@sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d AS hadolint
+FROM ghcr.io/hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 AS hadolint
 FROM ghcr.io/marinatedconcrete/devcontainer-base:2026.12.2@sha256:a8e90a69c4d9f552ef1e93a90566cddfccc896ac93acb1989c96cde66e7bd0a8
 COPY --from=node /usr/local/ /opt/node/
 COPY --from=go-toolchain /usr/local/go /usr/local/go
