@@ -1,4 +1,4 @@
-FROM docker.io/library/node:24-slim@sha256:987aaf3d2df4ec9686fff519d7a4f88b30843b1eed8576c14a045db49fcced96 AS node
+FROM docker.io/library/node:26-slim@sha256:a266399daba0040fc86e4be2b4f076df939265fe7f924814e71542bba94f9c9c AS node
 COPY .devcontainer/build_files/build.sh /build.sh
 RUN /build.sh
 
